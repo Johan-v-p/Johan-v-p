@@ -1,0 +1,59 @@
+# Tarjetas del perfil: dibuja la serpiente y el tablero de estadísticas en blanco y negro
+# y los publica en la rama "output", de donde los toma el README.
+name: Tarjetas del perfil
+
+on:
+  schedule:
+    - cron: "17 11 * * *" # 6:17 a. m. en Colombia
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/**"
+      - ".github/workflows/perfil.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tarjetas
+  cancel-in-progress: true
+
+jobs:
+  tarjetas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar fonttools
+        run: pip install "fonttools>=4.50,<5"
+
+      - name: Serpiente en Tinta y Papel
+        uses: Platane/snk/svg-only@v3
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          outputs: |
+            dist/serpiente-tinta.svg?color_snake=#ffffff&color_dots=#161616,#3d3d3d,#6e6e6e,#a6a6a6,#ffffff
+            dist/serpiente-papel.svg?color_snake=#000000&color_dots=#ececec,#c4c4c4,#8a8a8a,#4d4d4d,#000000
+
+      - name: Tablero de estadísticas
+        run: python scripts/tarjetas.py --usuario "${{ github.repository_owner }}" --salida dist
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publicar en la rama output
+        working-directory: dist
+        run: |
+          git init -q -b output
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Tarjetas del perfil: $(date -u +%F)"
+          git push -q -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" output
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
