@@ -32,7 +32,7 @@ $ cat ahora.txt
 - Meta: mi primer empleo como Backend / DevOps.
 ```
 
-**Escríbeme:** [pradojohan805@gmail.com](mailto:pradojohan805@gmail.com)
+**Escríbeme:** [pradojohan805@gmail.com](mailto:pradojohan805@gmail.com) · **Portafolio:** [johan-v-p.github.io](https://johan-v-p.github.io)
 
 <br>
 

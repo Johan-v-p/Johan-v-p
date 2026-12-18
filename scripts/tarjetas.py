@@ -147,7 +147,7 @@ def tablero(d, tono):
     caja, _, _ = caja_narracion(x1, 0, "Racha actual", 24, t, bold)
     partes.append(caja)
     partes.append(f'<rect x="{x1 + 22}" y="{H - 76}" width="{w1 - 44}" height="52" fill="{t["bg"]}" stroke="{t["ink"]}" stroke-width="3"/>')
-    partes.append(bold.trazo(f"Mejor racha: {d['mejor']} días", cx, H - 42, 22, t["ink"], anchor="middle"))
+    partes.append(bold.trazo(f"Mejor racha: {d['mejor']} día" + ("" if d["mejor"] == 1 else "s"), cx, H - 42, 22, t["ink"], anchor="middle"))
     partes.append(f'<rect x="{x1 + borde / 2}" y="{borde / 2}" width="{w1 - borde}" height="{H - borde}" fill="none" stroke="{t["ink"]}" stroke-width="{borde}"/>')
 
     # ── panel 2: números del año ──
@@ -189,7 +189,8 @@ def tablero(d, tono):
     f = dt.date.fromisoformat(d["hoy"])
     partes.append(reg.trazo(f"actualizado {f.day} {MESES[f.month - 1]} {f.year}", x3 + w3 / 2, H - 22, 17, t["muted"], anchor="middle"))
 
-    resumen = (f"Racha actual de {d['racha']} días (mejor: {d['mejor']}). En {d['anio']}: {d['contrib_anio']} contribuciones, "
+    dias = lambda n: f"{n} día" if n == 1 else f"{n} días"
+    resumen = (f"Racha actual de {dias(d['racha'])} (mejor: {dias(d['mejor'])}). En {d['anio']}: {d['contrib_anio']} contribuciones, "
                f"{d['commits']} commits, {d['prs']} pull requests, {d['issues']} issues. Lenguajes: "
                + ", ".join(f"{n} {s * 100 / total:.0f} %" for n, s in top) + ".")
     return svg(W, H, "".join(partes), resumen)

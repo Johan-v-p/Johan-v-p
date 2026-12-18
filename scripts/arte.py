@@ -78,7 +78,85 @@ def stack(tono):
     return svg(W, H, "".join(partes), f"Stack: {nombres}.")
 
 
+def avatar(tono):
+    """Foto de perfil: iniciales en una explosión, centrada para el recorte circular de GitHub."""
+    t = TONOS[tono]
+    _, bold = fuentes()
+    W = 1000
+    c = W / 2
+    cuerpo = (f'<rect width="{W}" height="{W}" fill="{t["bg"]}"/>'
+              + lineas_velocidad(c, c, 330, 900, t["ink"], semilla=21, n=150, ancho_max=1.3)
+              + explosion(c, c, 360, t["ink"], semilla=13, puntas=16)
+              + f'<g transform="rotate(-6 {c} {c})">' + bold.trazo("JV", c, c + 118, 330, t["bg"], anchor="middle") + "</g>")
+    return svg(W, W, cuerpo, "JV")
+
+
+PROYECTOS = {
+    "vigia": {"nombre": "Vigía", "lema": "Monitor de salud de servicios web",
+              "stack": "FastAPI · PostgreSQL · httpx · Docker", "boom": ("UP", None), "repo": "vigia-api"},
+    "devlog": {"nombre": "devlog", "lema": "Registro diario de estudio: sesiones, rachas y metas",
+               "stack": "FastAPI · PostgreSQL · SQLAlchemy · Alembic · Docker", "boom": ("+1", "día"), "repo": "devlog-api"},
+}
+
+
+def banner_proyecto(slug, tono, social=False):
+    """Banner del README de un repo (1280x320) o su imagen para compartir (1280x640)."""
+    p = PROYECTOS[slug]
+    t = TONOS[tono]
+    reg, bold = fuentes()
+    W, H = 1280, 640 if social else 320
+    # tamaños: nombre, lema, stack, radio de la explosión, centro x de la explosión
+    nz, lz, sz, rb, fx = (150, 26, 22, 150, 1095) if social else (110, 24, 21, 120, 1060)
+    fy = H / 2
+    alto = nz * 0.86 + lz * 1.6 + sz * 1.8 + 21 * 1.55 + (70 if social else 0) + 40
+    y0 = (H - alto) / 2
+    partes = [f'<rect width="{W}" height="{H}" fill="{t["bg"]}"/>',
+              f'<clipPath id="marco"><rect x="6" y="6" width="{W - 12}" height="{H - 12}"/></clipPath>',
+              f'<g clip-path="url(#marco)">{lineas_velocidad(fx, fy, rb + 20, 1500, t["ink"], semilla=17, n=200, ancho_max=1.05)}</g>']
+    url = f"github.com/Johan-v-p/{p['repo']}"
+    ancho_txt = max(bold.ancho(p["nombre"], nz), reg.ancho(p["lema"], lz), reg.ancho(p["stack"], sz), reg.ancho(url, 22)) + 80
+    partes.append(f'<rect x="6" y="{y0 - 14:.0f}" width="{ancho_txt:.0f}" height="{alto + 28:.0f}" fill="{t["bg"]}"/>')
+    caja, _, h = caja_narracion(44, y0, "Proyecto de Johan Vallecilla", 21, t, bold)
+    partes.append(caja)
+    yn = y0 + h + nz * 0.86
+    partes.append(bold.trazo(p["nombre"], 38, yn, nz, t["ink"]))
+    yl = yn + lz * 1.7
+    partes.append(reg.trazo(p["lema"], 44, yl, lz, t["ink"]))
+    partes.append(reg.trazo(p["stack"], 44, yl + sz * 1.75, sz, t["muted"]))
+    if social:
+        yu = yl + sz * 1.75 + 36
+        partes.append(f'<rect x="44" y="{yu:.0f}" width="{reg.ancho(url, 22) + 28:.0f}" height="40" fill="none" stroke="{t["ink"]}" stroke-width="2.5"/>')
+        partes.append(reg.trazo(url, 58, yu + 27, 22, t["ink"]))
+    partes.append(explosion(fx, fy, rb, t["ink"], semilla=5))
+    big, small = p["boom"]
+    g = f'<g transform="rotate(-6 {fx} {fy})">'
+    if small:
+        g += bold.trazo(big, fx, fy + rb * 0.12, rb * 0.65, t["bg"], anchor="middle") + bold.trazo(small, fx, fy + rb * 0.43, rb * 0.25, t["bg"], anchor="middle")
+    else:
+        g += bold.trazo(big, fx, fy + rb * 0.25, rb * 0.77, t["bg"], anchor="middle")
+    partes.append(g + "</g>")
+    partes.append(f'<rect x="3" y="3" width="{W - 6}" height="{H - 6}" fill="none" stroke="{t["ink"]}" stroke-width="6"/>')
+    return svg(W, H, "".join(partes), f"{p['nombre']}: {p['lema']}. {p['stack']}.")
+
+
+def extras(destino):
+    """Avatar y arte de los repos de proyectos, fuera de este repo."""
+    destino = Path(destino)
+    for tono in TONOS:
+        (destino / "avatar").mkdir(parents=True, exist_ok=True)
+        (destino / "avatar" / f"avatar-{tono}.svg").write_text(avatar(tono))
+        for slug, p in PROYECTOS.items():
+            d = destino / p["repo"]
+            d.mkdir(parents=True, exist_ok=True)
+            (d / f"banner-{tono}.svg").write_text(banner_proyecto(slug, tono))
+            (d / f"social-{tono}.svg").write_text(banner_proyecto(slug, tono, social=True))
+    print("extras listos en", destino)
+
+
 def main():
+    import sys
+    if len(sys.argv) > 2 and sys.argv[1] == "--extras":
+        return extras(sys.argv[2])
     ASSETS.mkdir(exist_ok=True)
     for tono in TONOS:
         (ASSETS / f"banner-{tono}.svg").write_text(banner(tono))
